@@ -1,3 +1,6 @@
+from functools import total_ordering
+
+@total_ordering
 class Product:
     count = 0
 
@@ -13,6 +16,29 @@ class Product:
 
     def __repr__(self):
         return f"Product(name={self._name!r}, price={self._price}, qty={self._qty})"
+
+    def __eq__(self,other):
+        if not isinstance(other,Product):
+            return NotImplemented
+
+        return (other._price,other._name) == self._key()
+
+    def _key(self):
+        return self._price,self._name
+
+    def __lt__(self, other):
+        if not isinstance(other,Product):
+            return NotImplemented
+
+        return (other._price,other._name) > self._key()
+
+    def __hash__(self):
+        return hash (self._key())
+
+    def merge(self,other):
+        if (self != other):
+            raise ValueError(f"Object passed must have same name and price, recieved object {other} with current object {self}")
+        self._qty += other._qty
 
     def total_value(self):
         return self._price * self._qty
@@ -33,22 +59,21 @@ class Product:
 
 if __name__ == "__main__":
     pen = Product("pen", 10, 5)
-    print(pen)  # Product(name='pen', price=10, qty=5)
-    print(pen.total_value()) # 50
+    pen_again = Product("pen", 10, 7)       # same name and price, different stock
+    eraser = Product("eraser", 10, 3)       # same price, different name
+    book = Product("book", 250, 2)
 
-    book = Product.from_string("book, 250, 2")
-    print(book)  # Product(name='book', price=250, qty=2)
-    print(Product.total_created())   # 2
-    print(Product.is_valid_price(-5)) # False
-
-    invalid_arguments = (("ink", -5), ("ink", 10, -1), ("ink", True))
-    for arguments in invalid_arguments:
-        try:
-            Product(*arguments)
-        except ValueError as error:
-            print(f"ValueError: {error}")
-    # ValueError: price must be a positive integer, got -5
-    # ValueError: qty must be a non-negative integer, got -1
-    # ValueError: price must be a positive integer, got True
-
-    print(Product.total_created())          # 2  (failed creations are not counted)
+    print(pen == pen_again)                 # True   (stock is ignored)
+    print(pen == eraser)                    # False
+    print(eraser < pen)                     # True   (same price, "eraser" < "pen")
+    print(pen < book)                       # True
+    print(book > pen)                       # True
+    print(pen <= pen_again)                 # True
+    print(pen >= eraser)                    # True
+    print(len({pen, pen_again, eraser}))    # 2
+    print(min(pen, book, eraser))           # Product(name='eraser', price=10, qty=3)
+    pen.merge(pen_again)
+    print(pen)
+    print(pen_again)
+    pen.merge(eraser)
+    pen < 5 
